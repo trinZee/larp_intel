@@ -49,17 +49,24 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 **Files modified:**
 - `crates/larp-gpu/src/host.rs` (added 4 methods + 1 helper function + tests)
 
-### Phase 2: Shader Compiler Integration 📋 **[PLANNED]**
-- [ ] Review DXC (DirectX Shader Compiler) usage for Intel GPUs
-- [ ] Check Intel shader compiler compatibility in `crates/larp-shader/`
-- [ ] Verify wave size support (Intel Arc supports wave32/wave64)
-- [ ] Test shader compilation with Intel-specific intrinsics
-- [ ] Add Intel-specific shader workarounds if needed
+### Phase 2: Shader Compiler Integration ⏳ **[IN PROGRESS]**
+- [x] Review DXC (DirectX Shader Compiler) usage for Intel GPUs
+- [x] Check AMD shader workaround pattern (glass prepass fix)
+- [x] Add enhanced logging for Intel GPU identification
+- [ ] **[NEEDS HARDWARE]** Test shader compilation on Intel Arc A580
+- [ ] **[NEEDS HARDWARE]** Verify wave size support (Intel Arc uses SIMD16/SIMD32)
+- [ ] **[NEEDS HARDWARE]** Check if Intel-specific shader workarounds needed
+- [ ] **[NEEDS HARDWARE]** Verify Intel graphics compiler (IGC) stability
 
-**Files to investigate:**
-- `crates/larp-shader/src/`
-- `crates/larp-gpu/src/shader_replace.rs`
-- `crates/larp-gpu/src/pipeline/make.rs`
+**Files modified:**
+- `crates/larp-gpu/src/host.rs` (enhanced vendor logging)
+
+**Files investigated:**
+- `crates/larp-shader/src/` (shader translation pipeline)
+- `crates/larp-gpu/src/pipeline/make.rs` (AMD workaround pattern at line 2466)
+- `crates/larp-gpu/src/shader_replace.rs` (shader replacement system)
+
+**Next:** Hardware testing required - see `INTEL_ARC_TESTING_GUIDE.md`
 
 ### Phase 3: Pipeline & Memory Management 📋 **[PLANNED]**
 - [ ] Review pipeline state object (PSO) blob caching for Intel
@@ -247,17 +254,39 @@ if is_intel {
 
 ## 🐛 Known Issues & Blockers
 
-**None yet** - Just started!
+### Current Blockers
+1. **⚠️ HARDWARE REQUIRED:** Cannot test actual Intel Arc A580 functionality without hardware
+   - Shader compilation behavior unknown
+   - VRAM management untested
+   - Performance characteristics unverified
+   - Intel-specific workarounds cannot be identified without crashes/issues on hardware
+
+### Mitigation
+- All vendor detection code is complete and tested via unit tests
+- Logging infrastructure is ready to identify Intel GPUs
+- Workaround pattern is established (following AMD's example)
+- Comprehensive testing guide created: `INTEL_ARC_TESTING_GUIDE.md`
+
+**Next Step:** Someone with Intel Arc A580 hardware needs to:
+1. Build the `intel-arc-support` branch
+2. Follow `INTEL_ARC_TESTING_GUIDE.md`
+3. Report results (pass/fail for each test)
+4. Identify any Intel-specific issues that need workarounds
 
 ---
 
 ## 📚 Reference Links
+
+### Intel Arc GPU Support Documentation
+- **Testing Guide:** [`INTEL_ARC_TESTING_GUIDE.md`](INTEL_ARC_TESTING_GUIDE.md) - Hardware testing procedures for Intel Arc A580
+- **Progress Tracker:** This file (README_INTEL_WORK.md) - Current status and AI agent coordination
 
 ### Intel Arc Documentation
 - [Intel Arc Graphics Developer Documentation](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/overview.html)
 - [Intel Graphics Compiler (IGC)](https://github.com/intel/intel-graphics-compiler)
 - [Intel XeSS SDK](https://github.com/intel/xess)
 - [Intel Arc A-Series Specifications](https://www.intel.com/content/www/us/en/products/details/discrete-gpus/arc.html)
+- [Intel Graphics Drivers](https://www.intel.com/content/www/us/en/download-center/home.html)
 
 ### Project Documentation
 - Main README: [`README.md`](README.md)
