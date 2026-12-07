@@ -2468,18 +2468,30 @@ unsafe fn create_host_device() -> windows::core::Result<ID3D12Device> {
                             // SAFETY: live D3D12 device.
                             crate::mfg::set_device_adapter(unsafe { dev.GetAdapterLuid() });
                         }
+                        let vendor_name = match vendor {
+                            0x1002 => "AMD",
+                            0x10de => "NVIDIA",
+                            0x8086 => "Intel",
+                            _ => "Unknown",
+                        };
                         tracing::info!(
                             adapter = %name,
-                            vendor = format_args!("{vendor:#06x}"),
+                            vendor = format_args!("{vendor:#06x} ({vendor_name})"),
                             vram_mb,
                             "host device: selected high-performance adapter"
                         );
                         return Ok(dev);
                     }
                     Err(e) => {
+                        let vendor_name = match vendor {
+                            0x1002 => "AMD",
+                            0x10de => "NVIDIA",
+                            0x8086 => "Intel",
+                            _ => "Unknown",
+                        };
                         tracing::info!(
                             adapter = %name,
-                            vendor = format_args!("{vendor:#06x}"),
+                            vendor = format_args!("{vendor:#06x} ({vendor_name})"),
                             vram_mb,
                             error = %e,
                             "host device: skipping adapter without enhanced barriers"
@@ -2488,9 +2500,15 @@ unsafe fn create_host_device() -> windows::core::Result<ID3D12Device> {
                     }
                 },
                 Err(e) => {
+                    let vendor_name = match vendor {
+                        0x1002 => "AMD",
+                        0x10de => "NVIDIA",
+                        0x8086 => "Intel",
+                        _ => "Unknown",
+                    };
                     tracing::info!(
                         adapter = %name,
-                        vendor = format_args!("{vendor:#06x}"),
+                        vendor = format_args!("{vendor:#06x} ({vendor_name})"),
                         vram_mb,
                         error = %e,
                         "host device: skipping adapter (D3D12CreateDevice failed)"

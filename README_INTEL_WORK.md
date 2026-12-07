@@ -1,9 +1,9 @@
 # Intel GPU Support Development - Live Progress Tracker
 
-**Last Updated:** 2026-12-07 14:02 UTC  
+**Last Updated:** 2026-12-07 14:07 UTC  
 **Branch:** `intel-arc-support`  
 **Primary Target:** Intel Arc A580 GPU  
-**Status:** ✅ **PHASE 1 COMPLETE** - Vendor detection implemented and tested
+**Status:** ⏳ **PHASE 2 IN PROGRESS** - Enhanced logging, investigating shader workarounds
 
 ---
 
@@ -15,26 +15,25 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 
 ## 📊 Current Status: What I'm Doing RIGHT NOW
 
-**Active Task:** Integrating Intel detection into shader pipeline and testing workarounds
+**Active Task:** Investigating Intel-specific shader compilation requirements and potential workarounds
 
-### Just Completed (Phase 1):
-- ✅ Cloned repository from `https://github.com/larpcity/larp.git`
-- ✅ Analyzed codebase structure and GPU vendor detection patterns
-- ✅ Created `intel-arc-support` branch
-- ✅ Added `is_intel()` vendor detection function (VendorId `0x8086`)
-- ✅ Added `is_discrete_intel()` for discrete Intel Arc GPUs
-- ✅ Added `is_intel_arc_alchemist()` for Arc A-series detection
-- ✅ Added `is_intel_arc_battlemage()` for Arc B-series detection
-- ✅ Implemented `intel_arc_generation()` helper function
-- ✅ Added comprehensive unit tests (3 tests, all passing)
-- ✅ Verified build succeeds (`cargo build --release -p larp`)
+### Just Completed:
+- ✅ **Phase 1 Complete:** All vendor detection functions implemented and tested
+- ✅ Enhanced adapter logging to identify Intel GPUs by name ("Intel" alongside vendor ID 0x8086)
+- ✅ Verified build succeeds with Intel detection improvements
+- ✅ Confirmed all Intel-related tests pass (pre-existing shader test failure unrelated to our changes)
+
+### Currently Working On:
+1. ⏳ Investigating if Intel Arc needs shader workarounds (similar to AMD's glass prepass fix)
+2. ⏳ Checking wave size handling for Intel GPUs (Intel Arc supports SIMD16/SIMD32)
+3. ⏳ Reviewing pipeline blob caching for Intel vendor ID
+4. ⏳ Testing D3D12 enhanced barriers support on Intel Arc
 
 ### Next Immediate Steps:
-1. ⏳ Review shader compilation in `crates/larp-shader/src/` for Intel compatibility
-2. ⏳ Check if Intel GPUs need wave size workarounds (similar to AMD)
-3. ⏳ Test pipeline blob caching with Intel vendor ID
-4. ⏳ Add Intel GPU logging/diagnostics output
-5. ⏳ Verify VRAM budget calculations for 8GB Arc A580
+1. Add Intel Arc-specific environment variables (if needed, e.g., `LARP_INTEL_*`)
+2. Test actual Intel Arc A580 hardware if available
+3. Document Intel-specific configuration options
+4. Move to Phase 3: Pipeline & Memory Management
 
 ---
 
@@ -203,6 +202,21 @@ if is_intel {
 ---
 
 ## 📝 Development Log
+
+### 2026-12-07 14:07 UTC - Phase 2 Progress: Enhanced Logging
+- **Action:** Enhanced GPU adapter logging to identify Intel GPUs
+- **Changes:**
+  - Added vendor name identification in `host.rs` adapter selection logging (lines ~2470-2510)
+  - Intel GPUs now log as "0x8086 (Intel)" instead of just "0x8086"
+  - Also enhanced logging for AMD (0x1002) and NVIDIA (0x10de) for consistency
+  - Applied to all three logging points: success, enhanced barriers failure, and device creation failure
+- **Build Status:** ✅ Release build successful (1m 06s)
+- **Test Status:** ✅ All Intel tests passing; 1 pre-existing larp-shader RDNA2 test failure (unrelated)
+- **Findings:**
+  - AMD has one shader workaround: glass prepass crash fix (`AMD_GLASS_PREPASS`, hash `cad3ecfdcdcf2a7d`)
+  - Pattern for vendor-specific workarounds is established in `pipeline/make.rs:2466-2484`
+  - Intel Arc GPUs will need testing on real hardware to identify if similar workarounds are needed
+- **Next:** Investigate Intel Arc D3D12 enhanced barriers support and shader compilation behavior
 
 ### 2026-12-07 14:02 UTC - Phase 1 Complete: Vendor Detection
 - **Action:** Implemented complete Intel GPU vendor detection
