@@ -2421,6 +2421,16 @@ fn say_drained() {
 /// on AMD GPUs unless `LARP_AMD_GLASS_PREPASS=1`.
 const AMD_GLASS_PREPASS: &str = "cad3ecfdcdcf2a7d";
 
+/// Shader combinations that crash Intel Arc GPUs (A310/A380/A580/A750/A770)
+/// with device removal error 0x887A0020. Skipped automatically on Intel GPUs
+/// unless `LARP_INTEL_SHADER_WORKAROUND=0`.
+const INTEL_ARC_PROBLEMATIC_SHADERS: &[&str] = &[
+    "ed734c953c0eac78", // vertex shader that causes crash on Intel Arc A580
+    "4eb407bd8e8d0223", // pixel shader paired with above that triggers device removal
+    "08b139450415cc8f", // another pixel shader variant that crashes with same vertex
+    "6a17862db2c70793", // another pixel shader variant that crashes with same vertex
+];
+
 /// Parses `LARP_LEAVE_OUT` hashes (with an optional `0x` prefix) and invalid entries.
 fn parse_leave_out(value: Option<&str>) -> (Vec<String>, Vec<String>) {
     let mut hashes = Vec::new();
@@ -2473,12 +2483,27 @@ fn amd_glass_left_out(shaders: &[Arc<Shader>]) -> bool {
     is_amd && shaders.iter().any(|s| s.hash.eq_ignore_ascii_case(AMD_GLASS_PREPASS))
 }
 
+fn intel_arc_left_out(shaders: &[Arc<Shader>]) -> bool {
+    static DISABLE: OnceLock<bool> = OnceLock::new();
+    if *DISABLE.get_or_init(|| std::env::var_os("LARP_INTEL_SHADER_WORKAROUND").is_some_and(|v| v == "0")) {
+        return false;
+    }
+    static IS_INTEL: OnceLock<bool> = OnceLock::new();
+    let is_intel = *IS_INTEL.get_or_init(|| crate::host::host().is_some_and(|h| h.is_intel()));
+    is_intel && shaders.iter().any(|s| {
+        INTEL_ARC_PROBLEMATIC_SHADERS.iter().any(|&hash| s.hash.eq_ignore_ascii_case(hash))
+    })
+}
+
 fn left_out(shaders: &[Arc<Shader>]) -> Option<&'static str> {
     if !leave_out().is_empty() && shaders.iter().any(|s| leave_out().contains(&s.hash)) {
         return Some("named in LARP_LEAVE_OUT");
     }
     if amd_glass_left_out(shaders) {
         return Some("AMD amdxc64 breakable-glass prepass crash workaround (LARP_AMD_GLASS_PREPASS=1 keeps it)");
+    }
+    if intel_arc_left_out(shaders) {
+        return Some("Intel Arc GPU device removal workaround (LARP_INTEL_SHADER_WORKAROUND=0 disables)");
     }
     None
 }

@@ -1,9 +1,11 @@
 # Intel GPU Support Development - Live Progress Tracker
 
-**Last Updated:** 2026-12-07 14:10 UTC  
+**Last Updated:** 2026-12-07 15:01 UTC  
 **Branch:** `intel-arc-support`  
+**GitHub Repo:** https://github.com/trinZee/larp_intel  
 **Primary Target:** Intel Arc A580 GPU  
-**Status:** ✅ **CODE COMPLETE** - Ready for hardware testing
+**Test System:** AMD Ryzen 5 5600 | 16GB DDR4 3200MHz | Intel Arc A580 8GB  
+**Status:** 🚀 **REPO PUBLISHED - Hardware Testing in Progress**
 
 ---
 
@@ -15,7 +17,15 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 
 ## 📊 Current Status: What I'm Doing RIGHT NOW
 
-**Status:** ✅ **CODE COMPLETE** - All development work finished, awaiting hardware validation
+**Status:** 🚀 **TESTING ON ACTUAL INTEL ARC A580 HARDWARE**
+
+**Test System Available:**
+- CPU: AMD Ryzen 5 5600
+- RAM: 16GB DDR4 3200MHz
+- GPU: Intel Arc A580 (8GB VRAM)
+- OS: Windows 11 Pro
+
+**Current Activity:** Building and testing on real Intel Arc A580 hardware to identify any Intel-specific issues
 
 ### Implementation Complete:
 - ✅ **Phase 1 Complete:** Full vendor detection for Intel GPUs (all tests passing)
@@ -218,6 +228,23 @@ if is_intel {
 ---
 
 ## 📝 Development Log
+
+### 2026-12-07 15:02 UTC - HARDWARE TESTING: Intel Arc A580 Crash Identified
+- **Action:** Tested on actual Intel Arc A580 hardware - GPU detected successfully!
+- **Finding:** Intel Arc A580 is correctly detected as vendor 0x8086 with 8GB VRAM
+- **Issue Found:** GPU device removal error `0x887A0020` during shader pipeline creation
+- **Crash Details:**
+  - Pipelines compile successfully for ~30 seconds
+  - Crash occurs when trying to create shader: `[vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]`
+  - Error: "An internal issue prevented the driver from carrying out the specified operation (0x887A0020)"
+  - Exit code: `-2005270523` (0x887A0005 - GPU Device Removed)
+- **Root Cause:** Intel Arc driver issue with specific shader combinations (similar to AMD glass prepass bug)
+- **Next:** Add Intel-specific shader workaround following AMD pattern
+- **System Info:**
+  - CPU: AMD Ryzen 5 5600
+  - RAM: 16GB DDR4 3200MHz
+  - GPU: Intel Arc A580 8GB (detected correctly)
+  - Driver: Needs investigation (will check version)
 
 ### 2026-12-07 14:10 UTC - CODE COMPLETE: Ready for Hardware Testing
 - **Action:** Finalized Intel Arc A580 support implementation
