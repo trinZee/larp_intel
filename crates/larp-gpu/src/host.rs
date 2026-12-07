@@ -4549,6 +4549,60 @@ mod nvidia_blackwell_tests {
     }
 }
 
+#[cfg(test)]
+mod intel_arc_tests {
+    use super::intel_arc_generation;
+
+    #[test]
+    fn intel_arc_generation_detects_alchemist() {
+        for alchemist in [
+            "Intel(R) Arc(TM) A310 Graphics",
+            "Intel(R) Arc(TM) A380 Graphics",
+            "Intel(R) Arc(TM) A580 Graphics",
+            "Intel(R) Arc(TM) A750 Graphics",
+            "Intel(R) Arc(TM) A770 Graphics",
+            "Intel Arc A770 16GB",
+            "Intel Arc A580",
+            "INTEL ARC A750",
+        ] {
+            assert_eq!(
+                intel_arc_generation(alchemist),
+                Some("Alchemist"),
+                "{alchemist}"
+            );
+        }
+    }
+
+    #[test]
+    fn intel_arc_generation_detects_battlemage() {
+        for battlemage in [
+            "Intel(R) Arc(TM) B570 Graphics",
+            "Intel(R) Arc(TM) B580 Graphics",
+            "Intel Arc B580",
+            "INTEL ARC B570",
+        ] {
+            assert_eq!(
+                intel_arc_generation(battlemage),
+                Some("Battlemage"),
+                "{battlemage}"
+            );
+        }
+    }
+
+    #[test]
+    fn intel_arc_generation_returns_none_for_non_arc() {
+        for non_arc in [
+            "Intel(R) UHD Graphics 770",
+            "Intel(R) Iris(R) Xe Graphics",
+            "Intel(R) HD Graphics 630",
+            "NVIDIA GeForce RTX 4080",
+            "AMD Radeon RX 7900 XTX",
+        ] {
+            assert_eq!(intel_arc_generation(non_arc), None, "{non_arc}");
+        }
+    }
+}
+
 /// A landed flight's declared ranges released: each declared range of a
 /// copy once ([`crate::shadow::Shadow::copy_back_done`]), whether its
 /// shaders write it (`back`), its card copies do ([`Closed`]), or both.
@@ -15329,6 +15383,23 @@ impl Host {
             .is_some_and(|d| d.VendorId == 0x1002)
     }
 
+    /// Whether the host GPU adapter is an Intel GPU (`VendorId == 0x8086`).
+    pub(crate) fn is_intel(&self) -> bool {
+        self.adapter
+            .as_ref()
+            .and_then(|a| unsafe { a.GetDesc1() }.ok())
+            .is_some_and(|d| d.VendorId == 0x8086)
+    }
+
+    /// Whether the host GPU adapter is a discrete Intel GPU (`VendorId == 0x8086`
+    /// with dedicated VRAM, e.g., Intel Arc A-series).
+    pub(crate) fn is_discrete_intel(&self) -> bool {
+        self.adapter
+            .as_ref()
+            .and_then(|a| unsafe { a.GetDesc1() }.ok())
+            .is_some_and(|d| d.VendorId == 0x8086 && d.DedicatedVideoMemory > 0)
+    }
+
     /// Whether the host GPU adapter is a discrete NVIDIA GPU (`VendorId == 0x10de`).
     pub(crate) fn is_discrete_nvidia(&self) -> bool {
         self.adapter
@@ -15362,6 +15433,56 @@ impl Host {
                 .unwrap_or(desc.Description.len());
             let name = String::from_utf16_lossy(&desc.Description[..len]);
             is_nvidia_blackwell_description(&name)
+        })
+    }
+
+    /// Whether the active adapter is an Intel Arc Alchemist GPU (Arc A-series:
+    /// A310, A380, A580, A750, A770). Used to scope Intel Arc-specific workarounds.
+    pub(crate) fn is_intel_arc_alchemist(&self) -> bool {
+        static ARC_ALCHEMIST: OnceLock<bool> = OnceLock::new();
+        *ARC_ALCHEMIST.get_or_init(|| {
+            let Some(adapter) = self.adapter.as_ref() else {
+                return false;
+            };
+            // SAFETY: plain DXGI descriptor query on live adapter.
+            let Ok(desc) = (unsafe { adapter.GetDesc1() }) else {
+                return false;
+            };
+            if desc.VendorId != 0x8086 {
+                return false;
+            }
+            let len = desc
+                .Description
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(desc.Description.len());
+            let name = String::from_utf16_lossy(&desc.Description[..len]);
+            intel_arc_generation(&name) == Some("Alchemist")
+        })
+    }
+
+    /// Whether the active adapter is an Intel Arc Battlemage GPU (Arc B-series:
+    /// B570, B580, etc.). Used to scope Intel Arc Battlemage-specific workarounds.
+    pub(crate) fn is_intel_arc_battlemage(&self) -> bool {
+        static ARC_BATTLEMAGE: OnceLock<bool> = OnceLock::new();
+        *ARC_BATTLEMAGE.get_or_init(|| {
+            let Some(adapter) = self.adapter.as_ref() else {
+                return false;
+            };
+            // SAFETY: plain DXGI descriptor query on live adapter.
+            let Ok(desc) = (unsafe { adapter.GetDesc1() }) else {
+                return false;
+            };
+            if desc.VendorId != 0x8086 {
+                return false;
+            }
+            let len = desc
+                .Description
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(desc.Description.len());
+            let name = String::from_utf16_lossy(&desc.Description[..len]);
+            intel_arc_generation(&name) == Some("Battlemage")
         })
     }
 
@@ -16321,6 +16442,35 @@ pub(crate) fn is_nvidia_blackwell_description(description: &str) -> bool {
         return false;
     }
     upper.contains("RTX 50")
+}
+
+/// Detects Intel Arc GPU generation from adapter description string.
+/// Returns `Some("Alchemist")` for Arc A-series (A310, A380, A580, A750, A770),
+/// `Some("Battlemage")` for Arc B-series (B580, B570, etc.), or `None` for other Intel GPUs.
+pub(crate) fn intel_arc_generation(description: &str) -> Option<&'static str> {
+    let upper = description.to_ascii_uppercase();
+
+    // Intel Arc A-series (Alchemist generation)
+    if upper.contains("ARC A") || upper.contains("ARCA") {
+        return Some("Alchemist");
+    }
+
+    // Intel Arc B-series (Battlemage generation)
+    if upper.contains("ARC B") || upper.contains("ARCB") {
+        return Some("Battlemage");
+    }
+
+    // Check for specific model numbers
+    if upper.contains("A310") || upper.contains("A380")
+        || upper.contains("A580") || upper.contains("A750") || upper.contains("A770") {
+        return Some("Alchemist");
+    }
+
+    if upper.contains("B570") || upper.contains("B580") {
+        return Some("Battlemage");
+    }
+
+    None
 }
 
 #[cfg(test)]
