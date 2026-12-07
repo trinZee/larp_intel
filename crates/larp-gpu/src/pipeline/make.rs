@@ -2429,6 +2429,21 @@ const INTEL_ARC_PROBLEMATIC_SHADERS: &[&str] = &[
     "4eb407bd8e8d0223", // pixel shader paired with above that triggers device removal
     "08b139450415cc8f", // another pixel shader variant that crashes with same vertex
     "6a17862db2c70793", // another pixel shader variant that crashes with same vertex
+    // Additional problematic shaders discovered from crash logs on Intel Arc A580
+    "0260409b066ffdbe", // vertex shader causing 0x887A0005 device removal crash
+    "182cff15bd5d40a8", // pixel shader paired with above that triggers device removal
+    "0ee2267713b552a7", // vertex shader variant causing device removal
+    "e8abe4bc8705db73", // pixel shader paired with above vertex
+    "571fe570756bc393", // vertex shader causing device removal crash
+    "02c6cf86ca283ce1", // pixel shader paired with above vertex
+    "58d926085fca4999", // vertex shader causing device removal
+    "edc1cad8ffb79bc9", // pixel shader paired with above vertex
+    "5b78f46254d0a0f7", // vertex shader causing device removal crash
+    "013b71326830b11b", // pixel shader paired with above vertex
+    "bbc8a9d9207f6dcf", // vertex shader causing device removal crash
+    "82ba5eae46a856a4", // pixel shader paired with above vertex
+    "6e3497ebba295dd9", // vertex shader causing device removal crash
+    "84581e29e37f01ea", // pixel shader paired with above vertex
 ];
 
 /// Parses `LARP_LEAVE_OUT` hashes (with an optional `0x` prefix) and invalid entries.
