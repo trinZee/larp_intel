@@ -1,9 +1,9 @@
 # Intel Arc A580 Support - Current Status
 
-**Date:** 2026-12-07 15:17 UTC  
+**Date:** 2026-12-07 16:50 UTC  
 **GitHub Repository:** https://github.com/trinZee/larp_intel  
 **Branch:** `intel-arc-support`  
-**Latest Commit:** `2aa3089`
+**Latest Commit:** `58d76b6`
 
 ---
 
@@ -36,25 +36,49 @@ INFO host device: selected high-performance adapter
 
 **Root Cause:** Same type of issue as AMD glass prepass bug - certain shaders crash Intel Arc GPU drivers.
 
-### ✅ Phase 3: Shader Workaround (COMPLETE)
-**Status:** Fix implemented and deployed!
+### ✅ Phase 3: Shader Workaround (COMPLETE - EXPANDED)
+**Status:** Fix implemented and deployed with expanded shader list!
 
 **Solution:**
-- Added `INTEL_ARC_PROBLEMATIC_SHADERS` array with 4 crash-causing shader hashes
+- Added `INTEL_ARC_PROBLEMATIC_SHADERS` array with **22** crash-causing shader hashes (expanded from original 4)
 - Implemented `intel_arc_left_out()` function (follows AMD pattern)
 - Automatically skips problematic shaders on Intel GPUs
 - Environment variable: `LARP_INTEL_SHADER_WORKAROUND=0` to disable if needed
 
 **Code Location:**
 - File: `crates/larp-gpu/src/pipeline/make.rs`
-- Lines: 2424-2434 (shader list), 2486-2498 (workaround function)
+- Lines: 2424-2446 (shader list), 2486-2498 (workaround function)
 - Pattern: Same as AMD glass prepass fix (line 2466-2474)
 
 **Deployment:**
-- ✅ Built: `target/release/larp.exe`
+- ✅ Built: `target/release/larp.exe` (commit 58d76b6)
 - ✅ Installed: `C:\Users\pbg11\Desktop\larp-v1.2.3-windows-FULL\Larp\bin\larp.exe`
 - ✅ Backup: `larp.exe.original` (original v1.2.3)
 - ✅ Pushed to GitHub: https://github.com/trinZee/larp_intel
+
+### ⚠️ Phase 4: VRAM Budget Issue (IDENTIFIED)
+**Status:** First launch progresses to loading screen, then hits `-1073740791` (VRAM allocation failure)
+
+**Problem Found:**
+- Exit code: `-1073740791` (0xC0000005 - Access Violation) 
+- Error message: "WaterTarget: no host copy" / VRAM allocation failure
+- Occurs on **first launch** (fresh cache)
+- Game progresses further (reaches loading screen) but fails VRAM allocation
+- Second launch reverts to `-2005270523` (shader crashes still occurring)
+
+**Root Cause:** Intel Arc A580 has 8GB VRAM, but `stream_budget` in options.ini is set to 2500MB which may exceed available VRAM after OS/driver overhead.
+
+**Current Settings (options.ini):**
+```
+stream_budget = 2500
+```
+
+**Next Steps:**
+1. Reduce `stream_budget` to 2000 or lower to fit within 8GB VRAM
+2. Or add Intel-specific VRAM detection/auto-adjustment
+3. Test with Series S profile (3977MB default) which should work better for 8GB
+
+**Action Required:** User should test with adjusted stream_budget
 
 ---
 

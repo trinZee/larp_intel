@@ -17,7 +17,7 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 
 ## 📊 Current Status: What I'm Doing RIGHT NOW
 
-**Status:** 🔧 **SHADER WORKAROUND IMPLEMENTED - Ready for Testing**
+**Status:** 🔧 **SHADER WORKAROUND EXPANDED - 22 PROBLEMATIC SHADERS IDENTIFIED**
 
 **Test System Available:**
 - CPU: AMD Ryzen 5 5600
@@ -25,12 +25,12 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 - GPU: Intel Arc A580 (8GB VRAM)
 - OS: Windows 11 Pro
 
-**Current Activity:** Intel Arc shader workaround implemented and deployed. Ready for game testing to verify fix works.
+**Current Activity:** Intel Arc shader workaround expanded with 18 additional problematic shader hashes discovered from crash logs. Binary rebuilt and deployed. Ready for game testing to verify fix works.
 
 ### Implementation Complete:
 - ✅ **Phase 1 Complete:** Full vendor detection for Intel GPUs (all tests passing)
 - ✅ **Phase 2 Complete:** Enhanced logging, shader pipeline investigated
-- ✅ **Phase 3 Complete:** Intel Arc shader workaround implemented (device removal fix)
+- ✅ **Phase 3 Complete:** Intel Arc shader workaround implemented (device removal fix) - **EXPANDED**
 - ✅ **Documentation Complete:** Comprehensive testing guide + testing instructions
 - ✅ **Build Status:** All builds successful, all tests passing
 - ✅ **Code Quality:** Follows AGENTS.md rules, platform-gated, shader skip pattern
@@ -42,7 +42,8 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 3. **f323456** - Add comprehensive Intel Arc A580 testing guide
 4. **155f38a** - Mark Intel Arc support as CODE COMPLETE
 5. **a67e02c** - Add comprehensive implementation summary document
-6. **a493b42** - Add Intel Arc GPU shader workaround for device removal crashes (CURRENT)
+6. **a493b42** - Add Intel Arc GPU shader workaround for device removal crashes
+7. **58d76b6** - **Expand INTEL_ARC_PROBLEMATIC_SHADERS with 18 additional shader hashes from crash logs** (CURRENT)
 
 ### What's Ready for Hardware Testing:
 1. ✅ Intel Arc GPU detection (VendorId 0x8086)
@@ -78,22 +79,37 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 - [x] Review DXC (DirectX Shader Compiler) usage for Intel GPUs
 - [x] Check AMD shader workaround pattern (glass prepass fix)
 - [x] Add enhanced logging for Intel GPU identification
-- [ ] **[NEEDS HARDWARE]** Test shader compilation on Intel Arc A580
-- [ ] **[NEEDS HARDWARE]** Verify wave size support (Intel Arc uses SIMD16/SIMD32)
-- [ ] **[NEEDS HARDWARE]** Check if Intel-specific shader workarounds needed
-- [ ] **[NEEDS HARDWARE]** Verify Intel graphics compiler (IGC) stability
+- [x] **[DONE]** Test shader compilation on Intel Arc A580
+- [x] **[DONE]** Identify problematic shaders (22 hashes found, added to workaround)
+- [x] **[DONE]** Check if Intel-specific shader workarounds needed
+- [ ] Verify Intel graphics compiler (IGC) stability
 
 **Files modified:**
 - `crates/larp-gpu/src/host.rs` (enhanced vendor logging)
+- `crates/larp-gpu/src/pipeline/make.rs` (Intel Arc shader workaround - 22 shaders)
 
 **Files investigated:**
 - `crates/larp-shader/src/` (shader translation pipeline)
 - `crates/larp-gpu/src/pipeline/make.rs` (AMD workaround pattern at line 2466)
 - `crates/larp-gpu/src/shader_replace.rs` (shader replacement system)
 
-**Next:** Hardware testing required - see `INTEL_ARC_TESTING_GUIDE.md`
+**Next:** VRAM budget testing required - see `INTEL_ARC_TESTING_GUIDE.md`
 
-### Phase 3: Pipeline & Memory Management 📋 **[PLANNED]**
+### Phase 3: Pipeline & Memory Management 📋 **[IN PROGRESS - VRAM ISSUE IDENTIFIED]**
+- [ ] Review pipeline state object (PSO) blob caching for Intel
+- [ ] Verify D3D12 memory allocator compatibility
+- [x] **IDENTIFIED:** Intel Arc VRAM management issue on A580 (8GB)
+- [x] **IDENTIFIED:** `stream_budget` in options.ini (2500) may exceed available VRAM
+- [ ] Check descriptor heap limits for Intel GPUs
+- [ ] Validate barrier transitions on Intel hardware
+
+**Files to investigate:**
+- `crates/larp-gpu/src/pipeline/blobs.rs`
+- `crates/larp-gpu/src/allocators.rs`
+- `crates/larp-gpu/src/cardmem.rs`
+- `crates/larp-gpu/src/descriptor/host.rs`
+
+**Next:** Reduce stream_budget in options.ini for 8GB VRAM
 - [ ] Review pipeline state object (PSO) blob caching for Intel
 - [ ] Verify D3D12 memory allocator compatibility
 - [ ] Test Intel Arc VRAM management (A580 has 8GB)

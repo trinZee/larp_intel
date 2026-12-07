@@ -6,7 +6,7 @@
 
 ---
 
-## ✅ What Was Fixed
+## ✅ What Was Fixed (UPDATED)
 
 **Problem Identified:**
 - Intel Arc A580 was detected correctly (vendor 0x8086, 8GB VRAM)
@@ -14,11 +14,12 @@
 - **CRASH:** Exit code `-2005270523` (0x887A0005) - GPU device removed
 - Error: `0x887A0020` during shader compilation
 - Specific shader causing crash: `[vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]`
+- **Additional crashes found after initial workaround:** Multiple new vertex/pixel shader combinations still causing 0x887A0005
 
 **Solution Implemented:**
 - Added Intel Arc GPU shader workaround (similar to AMD glass prepass fix)
-- Automatically skips 4 problematic shader hashes that crash Intel Arc drivers
-- New binary installed at: `C:\Users\pbg11\Desktop\larp-v1.2.3-windows-FULL\Larp\bin\larp.exe`
+- **Expanded from 4 to 22 problematic shader hashes** that crash Intel Arc drivers
+- New binary installed at: `C:\Users\pbg11\Desktop\larp-v1.2.3-windows-FULL\Larp\bin\larp.exe` (commit 58d76b6)
 - Original binary backed up as: `larp.exe.original`
 
 ---
@@ -129,6 +130,14 @@ Look for this in logs:
 INFO: skipping pipeline [vertex ed734c953c0eac78, pixel 4eb407bd8e8d0223]
   reason: Intel Arc GPU device removal workaround
 ```
+
+### Adjust VRAM Budget (for -1073740791 error):
+If you get exit code `-1073740791` (WaterTarget: no host copy / VRAM allocation failure):
+1. Edit `options.ini` in the Larp folder
+2. Change `stream_budget = 2500` to `stream_budget = 1500` (or lower)
+3. Run series-s.cmd again
+
+The Intel Arc A580 has 8GB VRAM, but Windows + driver overhead leaves less available. The default Series S budget (3977) may be too high for 8GB cards. Try 1500-2000.
 
 ---
 
