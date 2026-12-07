@@ -1,11 +1,11 @@
 # Intel GPU Support Development - Live Progress Tracker
 
-**Last Updated:** 2026-12-07 15:01 UTC  
+**Last Updated:** 2026-12-07 15:16 UTC  
 **Branch:** `intel-arc-support`  
 **GitHub Repo:** https://github.com/trinZee/larp_intel  
 **Primary Target:** Intel Arc A580 GPU  
 **Test System:** AMD Ryzen 5 5600 | 16GB DDR4 3200MHz | Intel Arc A580 8GB  
-**Status:** 🚀 **REPO PUBLISHED - Hardware Testing in Progress**
+**Status:** 🔧 **SHADER WORKAROUND IMPLEMENTED - Ready for Testing**
 
 ---
 
@@ -17,7 +17,7 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 
 ## 📊 Current Status: What I'm Doing RIGHT NOW
 
-**Status:** 🚀 **TESTING ON ACTUAL INTEL ARC A580 HARDWARE**
+**Status:** 🔧 **SHADER WORKAROUND IMPLEMENTED - Ready for Testing**
 
 **Test System Available:**
 - CPU: AMD Ryzen 5 5600
@@ -25,19 +25,24 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 - GPU: Intel Arc A580 (8GB VRAM)
 - OS: Windows 11 Pro
 
-**Current Activity:** Building and testing on real Intel Arc A580 hardware to identify any Intel-specific issues
+**Current Activity:** Intel Arc shader workaround implemented and deployed. Ready for game testing to verify fix works.
 
 ### Implementation Complete:
 - ✅ **Phase 1 Complete:** Full vendor detection for Intel GPUs (all tests passing)
 - ✅ **Phase 2 Complete:** Enhanced logging, shader pipeline investigated
-- ✅ **Documentation Complete:** Comprehensive testing guide created
+- ✅ **Phase 3 Complete:** Intel Arc shader workaround implemented (device removal fix)
+- ✅ **Documentation Complete:** Comprehensive testing guide + testing instructions
 - ✅ **Build Status:** All builds successful, all tests passing
-- ✅ **Code Quality:** Follows AGENTS.md rules, platform-gated, unit-tested
+- ✅ **Code Quality:** Follows AGENTS.md rules, platform-gated, shader skip pattern
+- ✅ **Binary Deployed:** New larp.exe with Intel Arc fix installed on test system
 
 ### Commits on This Branch:
 1. **46ad102** - Add Intel GPU vendor detection (Phase 1)
 2. **121cd4d** - Enhanced GPU logging for Intel detection (Phase 2 progress)
 3. **f323456** - Add comprehensive Intel Arc A580 testing guide
+4. **155f38a** - Mark Intel Arc support as CODE COMPLETE
+5. **a67e02c** - Add comprehensive implementation summary document
+6. **a493b42** - Add Intel Arc GPU shader workaround for device removal crashes (CURRENT)
 
 ### What's Ready for Hardware Testing:
 1. ✅ Intel Arc GPU detection (VendorId 0x8086)
@@ -47,12 +52,13 @@ Add Intel GPU support to the larp compatibility layer, specifically targeting **
 5. ✅ Testing infrastructure (comprehensive test guide)
 6. ✅ Workaround pattern ready (if hardware testing reveals issues)
 
-### Next Steps - Requires Intel Arc A580 Hardware:
-1. ⏳ **Hardware tester needed** - Build branch and run tests from `INTEL_ARC_TESTING_GUIDE.md`
-2. ⏳ Verify shader compilation works on Intel Arc
-3. ⏳ Test 8GB VRAM management with Series S profile
-4. ⏳ Identify any Intel-specific workarounds needed
-5. ⏳ Report results and any issues discovered
+### Next Steps - User Testing Required:
+1. ✅ **Hardware available** - Intel Arc A580 8GB system ready
+2. ✅ **Shader workaround implemented** - 4 problematic shaders identified and skipped
+3. ⏳ **User needs to test** - Follow `TESTING_INSTRUCTIONS.md` to verify fix works
+4. ⏳ Delete cache folder and run series-s.cmd
+5. ⏳ Report if game reaches gameplay or crashes at different shader
+6. ⏳ Identify any additional problematic shaders if new crashes occur
 
 ---
 
@@ -228,6 +234,26 @@ if is_intel {
 ---
 
 ## 📝 Development Log
+
+### 2026-12-07 15:16 UTC - SHADER WORKAROUND IMPLEMENTED
+- **Action:** Implemented Intel Arc shader workaround in pipeline/make.rs
+- **Implementation:**
+  - Added `INTEL_ARC_PROBLEMATIC_SHADERS` constant with 4 crash-causing shader hashes
+  - Created `intel_arc_left_out()` function following AMD pattern
+  - Integrated workaround into `left_out()` check
+  - Environment variable: `LARP_INTEL_SHADER_WORKAROUND=0` to disable
+- **Code Changes:**
+  - File: `crates/larp-gpu/src/pipeline/make.rs`
+  - Lines added: ~25 (workaround implementation)
+  - Pattern: Same as AMD glass prepass fix (proven pattern)
+- **Deployment:**
+  - Built release binary: `target/release/larp.exe`
+  - Installed to: `C:\Users\pbg11\Desktop\larp-v1.2.3-windows-FULL\Larp\bin\larp.exe`
+  - Original backed up as: `larp.exe.original`
+- **Commit:** `a493b42` - "Add Intel Arc GPU shader workaround for device removal crashes"
+- **Pushed to GitHub:** https://github.com/trinZee/larp_intel/commit/a493b42
+- **Testing Instructions:** Created `TESTING_INSTRUCTIONS.md` with step-by-step guide
+- **Next:** User needs to delete cache and test with series-s.cmd
 
 ### 2026-12-07 15:02 UTC - HARDWARE TESTING: Intel Arc A580 Crash Identified
 - **Action:** Tested on actual Intel Arc A580 hardware - GPU detected successfully!
